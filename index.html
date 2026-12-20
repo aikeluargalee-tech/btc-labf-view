@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>LABF · BTC/USDT market monitor</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#090e15;--panel:#111923;--line:#24303e;--text:#ecf1f7;--low:#9dacc0;--mint:#5ce1c5;--amber:#f5c16a;--red:#ff868d;--blue:#89b8ff;--num:"Cascadia Mono",Consolas,monospace}
+body{margin:0;background:var(--bg);color:var(--text);font:14px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,select,summary{font:inherit;cursor:pointer;color:inherit;font-weight:550}
+button,.select,.private,#health,small{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #304052;background:#17212e;border-radius:8px;white-space:nowrap}
+button,.select{height:36px;padding:0 13px;font-size:13px}
+button:hover:not(:disabled),.select:hover{background:#202f40;border-color:#42576d}
+button:disabled{opacity:.46;cursor:default}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+[hidden]{display:none!important}
+i{display:inline-flex;flex:none}i svg{width:17px;height:17px}
+p,h1,h2{margin:0}
+p,.minor,.caption,footer,label,#age{font-size:13px;color:var(--low)}
+p{line-height:1.5}
+.wrap{width:min(1420px,94%);margin:auto}
+header{border-bottom:1px solid var(--line);background:#0d141d}
+.top,.brand,.tools,.asset,#summary,.price,.heading,.actionline,h2,.charthead,.caption,summary,.row,footer,.sectionhead,.periods,.contexts,.healthwrap,#status,.name{display:flex;align-items:center}
+.top{height:68px;gap:16px}
+.brand{font-size:23px;letter-spacing:1px;font-weight:750;gap:9px}
+.brand svg,h2 i,#preview,.good{color:var(--mint)}
+.divider{height:22px;border-left:1px solid #354252}
+.name{color:#c2cfdc;font-size:15px;font-weight:500}
+.private,small{font-size:11px;padding:3px 8px;color:#b8c7d8;gap:5px;border-color:#304054;background:#182332;border-radius:5px;letter-spacing:.3px}
+.private i svg{width:12px;height:12px}
+.tools{margin-left:auto;gap:10px}
+.select{position:relative;padding:0 10px;gap:6px}
+select{border:0;background:transparent;appearance:none;height:100%;font-size:13px;padding-right:17px}
+option{color:#edf5ff;background:#151f2c}
+.select i{pointer-events:none}
+.select i:last-child{position:absolute;right:7px}
+#banner{margin-top:16px;background:#29251d;border:1px solid #57442c;color:var(--amber);font-size:13px;line-height:1.5;border-radius:8px;padding:10px 14px}
+#summary{padding:26px 2px;gap:24px}
+.asset{gap:12px;flex-shrink:0}
+.coin{display:grid;place-items:center;background:#f79b20;color:white;border-radius:50%;font:700 30px/1 "Segoe UI Symbol",sans-serif;width:43px;height:43px;transform:rotate(13deg)}
+h1{font-size:21px;letter-spacing:-.4px;display:flex;align-items:center}
+h1 span{color:#8395ab;margin:0 2px}
+small{margin-left:9px;color:#c9d6e9}
+.asset p{margin-top:2px}
+.price{gap:12px;border-left:1px solid var(--line);padding-left:24px;flex-wrap:wrap}
+.price strong{font-size:clamp(27px,2.5vw,38px);letter-spacing:-1.3px;font-weight:600}
+#change{font-size:14px;font-weight:600}
+.timing{margin-left:auto;line-height:1.95;font-size:12px;color:var(--low);text-align:right;white-space:nowrap}
+.timing b{color:#d3deea;font-weight:500;display:inline-block;min-width:217px;margin-left:8px}
+.healthwrap{flex-direction:column;gap:5px;border-left:1px solid var(--line);padding-left:22px}
+#health,#status{font-size:12px;letter-spacing:.65px;font-weight:700;border-radius:6px;padding:6px 10px;gap:8px;background:color-mix(in srgb,currentColor 8%,transparent);border:1px solid color-mix(in srgb,currentColor 20%,transparent);width:fit-content}
+#health:before,#status:before{content:"";border-radius:50%;background:currentColor;width:7px;height:7px}
+#age{font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(345px,29vw,405px);gap:18px}
+.column{min-width:0;display:flex;flex-direction:column;gap:16px}
+.card,dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.heading,.actionline,.charthead,summary,.row,footer,.sectionhead{justify-content:space-between}
+.heading{height:56px;padding:0 21px;border-bottom:1px solid var(--line);gap:13px}
+h2{font-size:16px;font-weight:600;gap:10px;letter-spacing:-.2px}
+h2 i svg{width:19px;height:19px}
+.minor{font-size:12px}
+.periods{margin-left:auto;border-radius:7px;padding:3px;background:#0b121c;border:1px solid #263342}
+.periods button,.icon,#levels,#preview{border:none;background:none;color:var(--low);padding:0;height:28px;font-size:12px}
+.periods button{width:42px;height:25px;border-radius:5px}
+.periods button.chosen{background:#263547;color:#f4f9ff}
+.icon{width:29px}
+.chart{flex:1;display:flex;flex-direction:column;min-height:488px}
+.chart.full{position:fixed;z-index:10;inset:10px;box-shadow:0 0 0 30px var(--bg);min-height:0}
+body:has(.chart.full){overflow:hidden}
+.charthead{padding:10px 20px 2px;gap:8px;flex-wrap:wrap}
+#ohlc{font:13px var(--num);display:flex;flex-wrap:wrap;gap:12px;color:var(--low)}
+#ohlc b{font-weight:400;color:#d3deef}
+#levels{height:25px;gap:6px;color:#a8bef0}
+#levels[aria-pressed=false]{color:#8290a5;text-decoration:line-through}
+#plot{position:relative;flex:1;min-height:330px;margin:0 13px;touch-action:pan-y;cursor:crosshair}
+#graph{position:absolute;inset:0;width:100%;height:100%;font-family:var(--num)}
+#tip{position:absolute;z-index:2;pointer-events:none;background:#0c141ff5;border:1px solid #41546b;border-radius:9px;padding:11px 13px;box-shadow:0 5px 20px #0005;font:12px/1.65 var(--num);white-space:pre;color:#dceaf8}
+.caption{gap:8px;font-size:12px;line-height:1.5;padding:12px 20px;border-top:1px solid var(--line)}
+.caption i svg{width:15px;height:15px}
+.context .heading{height:48px;border:0}
+.contexts{padding:3px 0 14px}
+.contexts>div{padding:0 20px;flex:1;border-right:1px solid var(--line)}
+.contexts>div:last-child{border:none}
+.contexts b{display:block;margin-top:6px;font-size:15px;font-weight:600}
+.contexts b.na{font-size:14px;color:#d3deea}
+#contextnote{border-top:1px solid var(--line);padding:11px 20px;font-size:12px}
+.inset,.actions{padding:17px 21px}
+#status{font-size:12px;padding:7px 11px}
+#why{margin-top:8px}
+.sectionhead{margin:18px 0 7px;font-size:13px;font-weight:650;color:#e8eff8}
+#passed{font-size:12px}
+.line{border-top:1px solid var(--line);padding-top:13px;margin-top:12px}
+.row{min-height:28px;color:#acbbce;font-size:13px;gap:8px}
+.row span{display:flex;align-items:center;gap:7px}
+.row i svg{width:15px;height:15px}
+.row b{font-size:13px;font-weight:550;color:#e1ecf9;text-align:right}
+.row em{color:#93a2b6;font-style:normal;font-size:12px}
+#warning{background:#f5b94f0c;color:var(--amber);padding:9px 11px;border-radius:7px;display:flex;align-items:center;gap:9px;font-size:13px;line-height:1.4;margin-top:10px}
+#warning:empty{display:none}
+summary{list-style:none;font-size:12px;margin-top:13px;color:#b8c8d9}
+details[open] summary i{transform:rotate(180deg)}
+#rules{font-size:12px;line-height:1.55;color:var(--low);padding-top:8px}
+.actions{display:flex;flex-direction:column;gap:9px}
+.actionline{margin-bottom:2px}
+#preview{font-size:13px;gap:5px}
+.primary,.primary:hover:not(:disabled){background:var(--mint);color:#062821;border:none;height:40px;font-size:14px;font-weight:650}
+.primary:hover:not(:disabled){filter:brightness(1.08)}
+#copyhint{font-size:12px;text-align:center}
+footer{padding:16px 0 20px;gap:12px;font-size:12px;flex-wrap:wrap}
+footer em{margin:0 6px}
+.warn{color:var(--amber)!important}.bad{color:var(--red)!important}.muted{color:var(--low)}
+dialog{padding:0;color:var(--text);width:min(680px,95%);max-height:95vh;overflow:auto}
+dialog::backdrop{background:#03080dc9;backdrop-filter:blur(3px)}
+textarea{display:block;width:100%;height:52vh;background:#090f17;color:#d9e5f3;border:1px solid #304052;border-radius:8px;padding:14px;resize:vertical;font:13px/1.55 var(--num);margin:14px 0}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);border-radius:8px;padding:12px 20px;background:#d3fff3;color:#063328;font-weight:600;z-index:30;max-width:90%}
+@media(max-width:1120px){.wrap{width:96%}#summary{gap:14px}.price{padding-left:14px;gap:6px}.healthwrap{padding-left:14px}.layout{gap:12px}.contexts>div{padding:0 12px}.timing b{margin-left:4px}.charthead{padding:10px 13px 0}#ohlc{gap:7px;font-size:12px}.price strong{font-size:27px}.contexts label{font-size:12px}.contexts b{font-size:13px}}
+@media(max-width:970px){#summary{flex-wrap:wrap;justify-content:space-between;padding:18px 0}.timing{order:4;display:flex;flex-basis:100%;justify-content:space-between;flex-wrap:wrap;text-align:left}.timing b{min-width:0}.price{margin-right:auto}.healthwrap{border:0}.layout{grid-template-columns:minmax(0,1fr) 310px}.contexts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.contexts>div:nth-child(2){border:0}.heading{padding:0 14px;gap:8px}.inset,.actions{padding:15px}.name,.divider{display:none}.column{gap:12px}.charthead{min-height:62px}}
+@media(max-width:800px){.wrap{width:94%}.layout{grid-template-columns:minmax(0,1fr)}.column{display:contents}.chart{order:1}.check{order:2}.context{order:3}.actions{order:4}.chart{min-height:435px}#plot{min-height:300px}.charthead{min-height:0}.top{gap:10px}.row{min-height:32px}.timing{font-size:11px}.contexts>div{padding:0 17px}.contexts b{font-size:15px}.chart.full #plot{min-height:0}footer{justify-content:center}}
+@media(max-width:600px){.top{height:58px;gap:6px}.brand{font-size:18px;gap:5px}.brand svg{width:25px}.private{font-size:0;gap:0;padding:5px}.tools{gap:6px}.select{padding:0 6px}.select i:first-child,#refresh span{display:none}select{font-size:12px}#refresh{padding:0 9px}.asset{gap:8px}.coin{width:35px;height:35px;font-size:25px}h1{font-size:18px}.asset p{font-size:12px}.price{order:3;flex-basis:100%;border:0;padding:0;gap:10px}.price strong{font-size:30px}#summary{gap:7px}.timing{display:block;font-size:12px}.timing>div{display:flex;justify-content:space-between}#health{font-size:11px}.healthwrap{gap:2px;padding:0}#age{font-size:11px}.heading{height:49px;gap:5px;padding:0 12px}h2{font-size:15px;gap:7px}.periods button{width:32px}.charthead{padding:8px 10px 0}#ohlc{display:grid;grid-template-columns:1fr 1fr;font-size:11px;gap:3px 9px}#levels{font-size:11px;gap:4px}#plot{margin:0 4px;min-height:255px}.chart{min-height:365px}.caption{font-size:11px;padding:9px 12px}.card{border-radius:11px}.contexts>div{padding:0 13px}#contextnote{padding:10px 13px}footer{font-size:11px;text-align:center}.private i svg{width:11px}.select i:last-child{right:3px}}
+@media(max-width:370px){.private,.heading h2 i{display:none}.timing{font-size:11px}.charthead{gap:4px}#ohlc{gap:3px;font-size:10px}.periods button{width:29px}.asset small{margin-left:5px}}
+
+
+.choices{display:flex;gap:7px}.choices button{flex:1;font-size:12px;padding:0 6px;gap:6px}
+.choices button i svg{width:15px;height:15px}
+#compact{display:none}.timing b{min-width:0;margin-left:10px}
+#why{text-wrap:pretty}.row span{flex-wrap:wrap}
+@media(max-width:800px){#compact{display:block;order:5;flex-basis:100%;font-size:12px;font-weight:600;white-space:pre-wrap;letter-spacing:.35px}.timing b{margin-left:5px}}
+@media(max-width:370px){.choices button{font-size:11px;padding:0 3px}}
+@media(min-width:801px) and (max-height:850px){.top{height:56px}#summary{padding:16px 0}.heading{height:46px}.sectionhead{margin:12px 0 4px}.line{padding-top:10px}.inset,.actions{padding:13px 16px}.row{min-height:25px}.actions{gap:6px}.context .heading{height:40px}.column{gap:12px}.chart{min-height:420px}#plot{min-height:260px}footer{padding:10px 0}}
+</style></head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M2 24 12 7l5 8-5 9zm13 5L26 10l8 14h-6l-2-4-5 9z" fill="currentColor"/></svg>LABF</div><span class="divider"></span><span class="name">Market monitor</span><span class="private"><i data-i="lock"></i> Private</span>
+<div class="tools"><label class="select"><i data-i="layers"></i><select id="mode" aria-label="Snapshot source"><option value="latest">Latest snapshot</option><option value="replay">Dec 16 replay</option><option value="outage">Spot outage test</option></select><i data-i="down"></i></label>
+<button id="refresh" title="Refresh snapshot" aria-label="Refresh snapshot"><i data-i="refresh"></i><span>Refresh</span></button></div>
+</div></header>
+<main class="wrap">
+<input id="file" type="file" hidden accept="application/json,.json">
+<div id="banner" role="status" hidden></div>
+<section id="summary">
+<div class="asset"><span class="coin">₿</span><div><h1>BTC<span>/</span>USDT <small>4H</small></h1><p>Binance Spot</p></div></div>
+<div class="price"><strong id="close">—</strong><span id="change"></span></div>
+<div class="timing"><div>Candle close <b id="closed">—</b></div><div>Fetched <b id="fetched">—</b></div></div>
+<div id="compact"></div><div class="healthwrap"><span id="health"></span><span id="age"></span></div>
+</section>
+<div class="layout">
+<div class="column">
+<section class="card chart">
+<div class="heading"><h2><i data-i="candle"></i> Price action</h2><div class="periods" aria-label="Chart period"><button data-span="18">3D</button><button data-span="42" class="chosen">7D</button><button data-span="60">10D</button></div><button class="icon" id="expand" aria-label="Expand chart" title="Expand chart"><i data-i="expand"></i></button></div>
+<div class="charthead"><div id="ohlc"></div><button id="levels" aria-pressed="true"><i data-i="eye"></i> Value area</button></div>
+<div id="plot" tabindex="0" role="group" aria-label="Four-hour candlesticks. Use arrow keys or tap to inspect candle values."><svg id="graph" aria-hidden="true"></svg><div id="tip" hidden></div></div>
+<div class="caption"><i data-i="info"></i><span>VAH, POC and VAL apply only to the latest displayed close. Earlier candles had different levels.</span></div>
+</section>
+<section class="card context">
+<div class="heading"><h2><i data-i="pulse"></i> Market context</h2><span class="minor">Read-only</span></div>
+<div class="contexts"><div><label>Macro trend</label><b id="macro"></b></div><div><label>200-day SMA</label><b id="sma"></b></div><div><label>Spot delta · BTC</label><b id="sd"></b></div><div><label>Perp delta · BTC</label><b id="pd"></b></div></div>
+<p id="contextnote"></p>
+</section></div>
+<div class="column">
+<section class="card check">
+<div class="heading"><h2><i data-i="target"></i> Setup review</h2><span class="minor">LABF · 4H</span></div>
+<div class="inset">
+<div id="status"></div><p id="why"></p>
+<div class="sectionhead">Balance gate <span id="passed"></span></div>
+<div id="gates"></div>
+<div class="sectionhead line" id="sweephead">Sweep &amp; reclaim</div>
+<div id="sweeps"></div>
+<div id="warning"></div>
+<details id="details"><summary>Rule details <i data-i="down"></i></summary><div id="rules"></div></details>
+</div>
+</section>
+<section class="card actions">
+<div class="actionline"><h2><i data-i="spark"></i> AI analysis</h2><button id="preview">Preview <i data-i="arrow"></i></button></div>
+<button id="copy" class="primary"><i data-i="copy"></i><span>Copy for AI analysis</span></button>
+<div class="choices"><button id="raw"><i data-i="code"></i>Copy raw metrics</button><button id="history" title="Copy historical snapshot"><i data-i="history"></i>Historical copy</button></div>
+<p id="copyhint">Clipboard only. Nothing is sent to AI.</p>
+</section>
+</div></div>
+<footer><span>LABF Dashboard v1.1 <em>·</em> GitHub snapshot <em>·</em> No execution</span><span id="identity"></span></footer>
+</main>
+<dialog id="modal"><div class="heading"><h2 id="title">AI prompt preview</h2><button class="icon" id="dismiss" aria-label="Close"><i data-i="x"></i></button></div><div class="inset"><p id="modalnote"></p><textarea readonly aria-label="Copy text" id="payload" spellcheck="false"></textarea><button class="primary" id="confirm"><i data-i="copy"></i> Copy text</button></div></dialog>
+<div id="toast" hidden role="status"></div>
+<script id="initial" type="application/json">{"replay":{"version":"1.0","source":"Replay","fetched":["2026-12-16T01:47:33+00:00","2026-12-16T09:47:33+08:00"],"health":"DEGRADED","closed":["2026-12-16T00:00:00+00:00","2026-12-16T08:00:00+08:00"],"bars":[["43077.93000000","44587.09000000","42938.99000000","44147.30000000","6403.51359000"],["44147.30000000","44494.49000000","43420.00000000","44012.56000000","5377.11796000"],["44012.56000000","45400.00000000","43660.78000000","44983.76000000","7392.58479000"],["44983.77000000","47314.31000000","44849.57000000","46416.87000000","13514.66588000"],["46416.88000000","47014.53000000","45938.53000000","46689.63000000","6426.28370000"],["46689.64000000","46977.37000000","45552.11000000","46428.74000000","5547.24747000"],["46428.48000000","47509.50000000","45867.57000000","47201.60000000","7034.22930000"],["47201.60000000","48468.28000000","47129.18000000","47879.16000000","9651.56990000"],["47879.16000000","48766.96000000","47260.65000000","47599.32000000","8895.18126000"],["47599.32000000","48088.88000000","46066.66000000","47614.25000000","10727.91740000"],["47613.51000000","48266.67000000","47151.04000000","47653.34000000","6923.70335000"],["47653.34000000","48080.84000000","47320.61000000","47428.06000000","4360.63196000"],["47427.88000000","47578.43000000","46550.50000000","47060.99000000","5962.55437000"],["47060.99000000","47752.27000000","46967.36000000","47614.38000000","2610.94730000"],["47614.37000000","48058.13000000","47258.30000000","47874.96000000","3260.20555000"],["47874.96000000","48168.00000000","46364.38000000","46371.88000000","6278.61952000"],["46371.89000000","47888.26000000","46191.05000000","47684.17000000","5810.26298000"],["47684.18000000","47874.08000000","47222.72000000","47328.08000000","2020.99646000"],["47328.09000000","47838.98000000","46830.64000000","47441.34000000","3862.89144000"],["47441.34000000","48576.77000000","47338.69000000","48267.71000000","3754.05851000"],["48267.72000000","49242.00000000","47990.01000000","48582.57000000","4823.00365000"],["48582.58000000","50909.09000000","48521.86000000","50577.87000000","12030.37788000"],["50577.87000000","51100.24000000","49123.00000000","49916.86000000","9795.72645000"],["49916.86000000","50642.12000000","49219.75000000","50433.05000000","6856.01354000"],["50431.94000000","50434.99000000","48733.93000000","48896.06000000","5743.17455000"],["48896.06000000","49045.98000000","48392.09000000","48477.46000000","4995.95920000"],["48477.45000000","48520.64000000","47505.40000000","48240.18000000","4894.78133000"],["48240.18000000","48823.55000000","47210.73000000","47240.03000000","7662.97697000"],["47240.03000000","47757.00000000","47182.44000000","47495.26000000","4377.31504000"],["47495.26000000","47662.48000000","46693.00000000","46920.25000000","4468.83596000"],["46921.02000000","47441.16000000","46397.13000000","46646.38000000","4819.60631000"],["46646.38000000","47022.33000000","46211.53000000","46304.68000000","3519.35272000"],["46304.67000000","47141.31000000","46266.47000000","46946.51000000","3784.68576000"],["46946.51000000","47012.58000000","45649.23000000","46707.93000000","8194.47469000"],["46707.93000000","47066.84000000","46427.50000000","46649.71000000","4061.63011000"],["46649.71000000","47003.93000000","46407.29000000","46962.88000000","3471.18884000"],["46962.88000000","47646.74000000","46941.81000000","47467.89000000","3445.07844000"],["47467.89000000","47791.72000000","47444.84000000","47491.45000000","2494.87743000"],["47491.45000000","47857.14000000","47387.67000000","47667.97000000","1956.68935000"],["47667.97000000","48287.99000000","47555.08000000","48098.46000000","3423.45315000"],["48098.38000000","48252.54000000","47647.11000000","47781.70000000","2563.73873000"],["47781.71000000","48165.78000000","47405.13000000","47625.38000000","2236.17865000"],["47625.37000000","48145.33000000","47587.81000000","47964.49000000","1606.20927000"],["47964.49000000","48745.12000000","47909.40000000","48656.86000000","2964.35855000"],["48656.86000000","48656.86000000","47561.64000000","47682.11000000","2976.61943000"],["47682.10000000","48090.00000000","47507.97000000","47861.15000000","3822.51941000"],["47861.14000000","48164.16000000","47440.44000000","47974.74000000","2810.01413000"],["47974.73000000","48057.23000000","47594.86000000","47601.21000000","1457.52531000"],["47601.21000000","48031.87000000","47127.43000000","47364.02000000","3879.97946000"],["47364.02000000","47666.65000000","47150.40000000","47338.09000000","1910.47100000"],["47338.09000000","47406.68000000","46691.23000000","46892.90000000","3210.51310000"],["46892.89000000","47300.99000000","46600.00000000","47001.45000000","5361.48248000"],["47001.45000000","47273.22000000","46462.80000000","46808.32000000","3643.40594000"],["46808.32000000","46880.65000000","45055.00000000","45740.22000000","5983.48085000"],["45740.22000000","45906.19000000","45124.53000000","45191.16000000","4493.77507000"],["45191.17000000","45222.74000000","43675.00000000","44134.03000000","12345.63383000"],["44134.03000000","45586.00000000","43776.56000000","45349.48000000","6093.62386000"],["45349.48000000","46185.45000000","44641.00000000","45062.89000000","10253.11819000"],["45062.89000000","45864.08000000","44779.87000000","45474.36000000","5764.86560000"],["45474.35000000","45570.72000000","44166.67000000","44306.35000000","4224.77897000"]],"val":"46051.07680000","poc":"46867.853200000","vah":"50209.21120000","sma":"69476.34300000","cooldown":"UNKNOWN","width":"8.872039396077992324171570974","drift":"-3.916744562635965794513531920","inside":34,"prior_low":6,"prior_high":0,"active_low":7,"active_high":0,"side":"NONE","sweep":0,"extreme":"NOT APPLICABLE","setup":"ARMED","macro":"BEAR_MACRO","spot_delta":"NOT APPLICABLE","perp_delta":"MISSING","snapshot_id":"00edb00b484f2cc54af8ae6db465a500e56779beef941d3aab9558526d8be1c1"},"previous":{"version":"1.0","source":"GitHub","fetched":["2026-12-20T04:43:42+00:00","2026-12-20T12:43:42+08:00"],"health":"DEGRADED","closed":["2026-12-20T04:00:00+00:00","2026-12-20T12:00:00+08:00"],"bars":[["48896.06000000","49045.98000000","48392.09000000","48477.46000000","4995.95920000"],["48477.45000000","48520.64000000","47505.40000000","48240.18000000","4894.78133000"],["48240.18000000","48823.55000000","47210.73000000","47240.03000000","7662.97697000"],["47240.03000000","47757.00000000","47182.44000000","47495.26000000","4377.31504000"],["47495.26000000","47662.48000000","46693.00000000","46920.25000000","4468.83596000"],["46921.02000000","47441.16000000","46397.13000000","46646.38000000","4819.60631000"],["46646.38000000","47022.33000000","46211.53000000","46304.68000000","3519.35272000"],["46304.67000000","47141.31000000","46266.47000000","46946.51000000","3784.68576000"],["46946.51000000","47012.58000000","45649.23000000","46707.93000000","8194.47469000"],["46707.93000000","47066.84000000","46427.50000000","46649.71000000","4061.63011000"],["46649.71000000","47003.93000000","46407.29000000","46962.88000000","3471.18884000"],["46962.88000000","47646.74000000","46941.81000000","47467.89000000","3445.07844000"],["47467.89000000","47791.72000000","47444.84000000","47491.45000000","2494.87743000"],["47491.45000000","47857.14000000","47387.67000000","47667.97000000","1956.68935000"],["47667.97000000","48287.99000000","47555.08000000","48098.46000000","3423.45315000"],["48098.38000000","48252.54000000","47647.11000000","47781.70000000","2563.73873000"],["47781.71000000","48165.78000000","47405.13000000","47625.38000000","2236.17865000"],["47625.37000000","48145.33000000","47587.81000000","47964.49000000","1606.20927000"],["47964.49000000","48745.12000000","47909.40000000","48656.86000000","2964.35855000"],["48656.86000000","48656.86000000","47561.64000000","47682.11000000","2976.61943000"],["47682.10000000","48090.00000000","47507.97000000","47861.15000000","3822.51941000"],["47861.14000000","48164.16000000","47440.44000000","47974.74000000","2810.01413000"],["47974.73000000","48057.23000000","47594.86000000","47601.21000000","1457.52531000"],["47601.21000000","48031.87000000","47127.43000000","47364.02000000","3879.97946000"],["47364.02000000","47666.65000000","47150.40000000","47338.09000000","1910.47100000"],["47338.09000000","47406.68000000","46691.23000000","46892.90000000","3210.51310000"],["46892.89000000","47300.99000000","46600.00000000","47001.45000000","5361.48248000"],["47001.45000000","47273.22000000","46462.80000000","46808.32000000","3643.40594000"],["46808.32000000","46880.65000000","45055.00000000","45740.22000000","5983.48085000"],["45740.22000000","45906.19000000","45124.53000000","45191.16000000","4493.77507000"],["45191.17000000","45222.74000000","43675.00000000","44134.03000000","12345.63383000"],["44134.03000000","45586.00000000","43776.56000000","45349.48000000","6093.62386000"],["45349.48000000","46185.45000000","44641.00000000","45062.89000000","10253.11819000"],["45062.89000000","45864.08000000","44779.87000000","45474.36000000","5764.86560000"],["45474.35000000","45570.72000000","44166.67000000","44306.35000000","4224.77897000"],["44306.36000000","44962.41000000","44127.26000000","44830.40000000","4359.78008000"],["44830.40000000","45239.99000000","43923.64000000","44574.74000000","4750.64650000"],["44574.74000000","44600.00000000","43411.00000000","43969.50000000","4063.77231000"],["43969.50000000","44435.99000000","42666.67000000","42846.71000000","7821.97733000"],["42846.72000000","43885.73000000","42507.00000000","43788.79000000","9634.58084000"],["43788.79000000","44295.42000000","43713.48000000","44038.03000000","4360.65986000"],["44038.32000000","45363.00000000","43869.14000000","45107.17000000","4923.70505000"],["45107.17000000","45338.25000000","44922.97000000","45222.96000000","3117.48977000"],["45222.96000000","45864.09000000","44795.89000000","45763.13000000","4927.09134000"],["45763.13000000","46302.64000000","45064.89000000","45536.40000000","6759.24295000"],["45536.51000000","46493.32000000","45476.70000000","45890.08000000","4522.54190000"],["45890.09000000","46230.53000000","44526.84000000","44843.37000000","4340.09478000"],["44843.36000000","45534.30000000","44343.18000000","44743.20000000","5481.84979000"],["44743.20000000","45100.00000000","44489.26000000","44831.15000000","2550.27368000"],["44831.01000000","44916.44000000","44206.30000000","44534.72000000","3718.58576000"],["44534.72000000","45550.00000000","43817.80000000","45370.62000000","7519.78724000"],["45370.61000000","45996.80000000","45050.23000000","45782.28000000","4048.88355000"],["45782.28000000","46222.00000000","45469.83000000","45741.63000000","4070.90073000"],["45741.62000000","47279.22000000","45712.16000000","46934.93000000","6452.52259000"],["46934.93000000","47380.00000000","46803.94000000","47245.06000000","2457.24488000"],["47245.06000000","47478.00000000","46861.99000000","47230.51000000","2550.24241000"],["47230.51000000","47453.42000000","47036.40000000","47248.03000000","1972.31012000"],["47248.02000000","47268.85000000","46579.72000000","46925.65000000","2433.19303000"],["46925.65000000","47333.32000000","46839.22000000","47076.66000000","1351.17841000"],["47076.65000000","47079.20000000","46147.98000000","46503.28000000","2196.54761000"]],"val":"43255.57440000","poc":"45064.629200000","vah":"46624.15920000","sma":"68956.19895000","cooldown":"UNKNOWN","width":"7.475008359771436885582984005","drift":"-1.851015198952391654742915020","inside":24,"prior_low":0,"prior_high":6,"active_low":0,"active_high":7,"side":"NONE","sweep":0,"extreme":"NOT APPLICABLE","setup":"IDLE","macro":"BEAR_MACRO","spot_delta":"NOT APPLICABLE","perp_delta":"MISSING","snapshot_id":"0d85fbe5ce1b622a5d9ccb247527bd9ecb1948fb1b51bbb82d917aae2273ab25"},"latest":{"version":"1.0","source":"GitHub","fetched":["2026-12-20T13:33:27+00:00","2026-12-20T21:33:27+08:00"],"health":"DEGRADED","closed":["2026-12-20T12:00:00+00:00","2026-12-20T20:00:00+08:00"],"bars":[["48240.18000000","48823.55000000","47210.73000000","47240.03000000","7662.97697000"],["47240.03000000","47757.00000000","47182.44000000","47495.26000000","4377.31504000"],["47495.26000000","47662.48000000","46693.00000000","46920.25000000","4468.83596000"],["46921.02000000","47441.16000000","46397.13000000","46646.38000000","4819.60631000"],["46646.38000000","47022.33000000","46211.53000000","46304.68000000","3519.35272000"],["46304.67000000","47141.31000000","46266.47000000","46946.51000000","3784.68576000"],["46946.51000000","47012.58000000","45649.23000000","46707.93000000","8194.47469000"],["46707.93000000","47066.84000000","46427.50000000","46649.71000000","4061.63011000"],["46649.71000000","47003.93000000","46407.29000000","46962.88000000","3471.18884000"],["46962.88000000","47646.74000000","46941.81000000","47467.89000000","3445.07844000"],["47467.89000000","47791.72000000","47444.84000000","47491.45000000","2494.87743000"],["47491.45000000","47857.14000000","47387.67000000","47667.97000000","1956.68935000"],["47667.97000000","48287.99000000","47555.08000000","48098.46000000","3423.45315000"],["48098.38000000","48252.54000000","47647.11000000","47781.70000000","2563.73873000"],["47781.71000000","48165.78000000","47405.13000000","47625.38000000","2236.17865000"],["47625.37000000","48145.33000000","47587.81000000","47964.49000000","1606.20927000"],["47964.49000000","48745.12000000","47909.40000000","48656.86000000","2964.35855000"],["48656.86000000","48656.86000000","47561.64000000","47682.11000000","2976.61943000"],["47682.10000000","48090.00000000","47507.97000000","47861.15000000","3822.51941000"],["47861.14000000","48164.16000000","47440.44000000","47974.74000000","2810.01413000"],["47974.73000000","48057.23000000","47594.86000000","47601.21000000","1457.52531000"],["47601.21000000","48031.87000000","47127.43000000","47364.02000000","3879.97946000"],["47364.02000000","47666.65000000","47150.40000000","47338.09000000","1910.47100000"],["47338.09000000","47406.68000000","46691.23000000","46892.90000000","3210.51310000"],["46892.89000000","47300.99000000","46600.00000000","47001.45000000","5361.48248000"],["47001.45000000","47273.22000000","46462.80000000","46808.32000000","3643.40594000"],["46808.32000000","46880.65000000","45055.00000000","45740.22000000","5983.48085000"],["45740.22000000","45906.19000000","45124.53000000","45191.16000000","4493.77507000"],["45191.17000000","45222.74000000","43675.00000000","44134.03000000","12345.63383000"],["44134.03000000","45586.00000000","43776.56000000","45349.48000000","6093.62386000"],["45349.48000000","46185.45000000","44641.00000000","45062.89000000","10253.11819000"],["45062.89000000","45864.08000000","44779.87000000","45474.36000000","5764.86560000"],["45474.35000000","45570.72000000","44166.67000000","44306.35000000","4224.77897000"],["44306.36000000","44962.41000000","44127.26000000","44830.40000000","4359.78008000"],["44830.40000000","45239.99000000","43923.64000000","44574.74000000","4750.64650000"],["44574.74000000","44600.00000000","43411.00000000","43969.50000000","4063.77231000"],["43969.50000000","44435.99000000","42666.67000000","42846.71000000","7821.97733000"],["42846.72000000","43885.73000000","42507.00000000","43788.79000000","9634.58084000"],["43788.79000000","44295.42000000","43713.48000000","44038.03000000","4360.65986000"],["44038.32000000","45363.00000000","43869.14000000","45107.17000000","4923.70505000"],["45107.17000000","45338.25000000","44922.97000000","45222.96000000","3117.48977000"],["45222.96000000","45864.09000000","44795.89000000","45763.13000000","4927.09134000"],["45763.13000000","46302.64000000","45064.89000000","45536.40000000","6759.24295000"],["45536.51000000","46493.32000000","45476.70000000","45890.08000000","4522.54190000"],["45890.09000000","46230.53000000","44526.84000000","44843.37000000","4340.09478000"],["44843.36000000","45534.30000000","44343.18000000","44743.20000000","5481.84979000"],["44743.20000000","45100.00000000","44489.26000000","44831.15000000","2550.27368000"],["44831.01000000","44916.44000000","44206.30000000","44534.72000000","3718.58576000"],["44534.72000000","45550.00000000","43817.80000000","45370.62000000","7519.78724000"],["45370.61000000","45996.80000000","45050.23000000","45782.28000000","4048.88355000"],["45782.28000000","46222.00000000","45469.83000000","45741.63000000","4070.90073000"],["45741.62000000","47279.22000000","45712.16000000","46934.93000000","6452.52259000"],["46934.93000000","47380.00000000","46803.94000000","47245.06000000","2457.24488000"],["47245.06000000","47478.00000000","46861.99000000","47230.51000000","2550.24241000"],["47230.51000000","47453.42000000","47036.40000000","47248.03000000","1972.31012000"],["47248.02000000","47268.85000000","46579.72000000","46925.65000000","2433.19303000"],["46925.65000000","47333.32000000","46839.22000000","47076.66000000","1351.17841000"],["47076.65000000","47079.20000000","46147.98000000","46503.28000000","2196.54761000"],["46503.28000000","46704.14000000","46288.08000000","46556.09000000","1852.26254000"],["46556.06000000","46667.86000000","46262.51000000","46505.68000000","1868.88209000"]],"val":"43244.98320000","poc":"45766.425800000","vah":"46442.91040000","sma":"68956.19895000","cooldown":"UNKNOWN","width":"6.987496060922459013611676881","drift":"-2.361514622570184079521648690","inside":24,"prior_low":0,"prior_high":8,"active_low":0,"active_high":9,"side":"NONE","sweep":0,"extreme":"NOT APPLICABLE","setup":"IDLE","macro":"BEAR_MACRO","spot_delta":"NOT APPLICABLE","perp_delta":"MISSING","snapshot_id":"5adb2d6d69cce9a4fb5295a9780d96a3e3fd5c0146ccfac5fb7e5055a92ed544"},"invalid":false}</script>
+<script>'use strict';
+const H4=14400000, NA='NOT APPLICABLE', MISS='MISSING';
+const base='version source fetched health snapshot_id';
+const extra='closed bars val poc vah sma macro width drift inside setup side prior_low prior_high active_low active_high sweep extreme spot_delta perp_delta cooldown';
+const assert=ok=>{if(!ok) throw Error('Snapshot validation failed')};
+const number=x=>{
+  assert(typeof x==='string' && /^-?\d+(\.\d+)?$/.test(x) && x.length<=48 && Number.isFinite(+x));
+  return +x;
+};
+const iso=t=>new Date(t).toISOString().slice(0,19);
+function pair(t){return [iso(t)+'+00:00',iso(t+28800000)+'+08:00']}
+function stamp(x,limit){
+  assert(Array.isArray(x)&& x.length===2);
+  const t=Date.parse(x[0]);
+  assert(0<t && t<=limit && pair(t).every((s,i)=>x[i]===s));
+  return t;
+}
+async function digest(d){
+  const keys=Object.keys(d).filter(k=>k!=='snapshot_id').sort();
+  const bytes=new TextEncoder().encode(JSON.stringify(d,keys));
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function streak(bars,idx,test){
+  let n=0;
+  for(let i=bars.length-1;i>=0 && test(bars[i][idx]);i--) n++;
+  return n;
+}
+async function validate(d,now=Date.now()){
+  const offline=d.health==='OFFLINE';
+  assert(Object.keys(d).sort().join(' ')===(offline?base:base+' '+extra).split(' ').sort().join(' '));
+  assert(d.version==='1.0' && ['Replay','GitHub'].includes(d.source));
+  assert(d.snapshot_id===await digest(d));
+  const fetched=stamp(d.fetched,now);
+  if(offline) return d;
+  const end=stamp(d.closed,fetched);
+  assert(end%H4===0 && (d.source==='Replay'||fetched<end+H4));
+  assert(['FULL','DEGRADED'].includes(d.health)&&d.cooldown==='UNKNOWN');
+  const [v,p,h,s,w,r]=[d.val,d.poc,d.vah,d.sma,d.width,d.drift].map(number);
+  assert(0<v&&v<p&&p<h&&s>0);
+  assert(Array.isArray(d.bars)&&d.bars.length===60);
+  const bars=d.bars.map(row=>{
+    assert(Array.isArray(row)&&row.length===5);
+    const a=row.map(number),[o,h,l,c,vol]=a;
+    assert(0<l && l<=Math.min(o,c) && Math.max(o,c)<=h && vol>0);
+    return a;
+  });
+  const prev=bars.slice(-43,-1),close=bars.at(-1)[3];
+  assert(Math.min(...prev.map(a=>a[2]))<=v && h<=Math.max(...prev.map(a=>a[1])));
+  assert(Math.abs(w-100*(h-v)/p)<1e-9 && Math.abs(r-100*(prev.at(-1)[3]/prev[0][3]-1))<1e-9);
+  assert(d.inside===prev.filter(a=>v<=a[3] && a[3]<=h).length);
+  assert(d.macro===(close>s?'BULL_MACRO':close<s?'BEAR_MACRO':'FLAT_MACRO'));
+  const low=rows=>streak(rows,2,a=>a<v), high=rows=>streak(rows,1,a=>a>h);
+  assert(d.prior_low===low(prev)&&d.prior_high===high(prev)&&d.active_low===low(bars)&&d.active_high===high(bars));
+  const gate=w>=3&&w<=12&&Math.abs(r)<=6&&d.inside>=26;
+  const side=gate&&v<close&&close<p&&d.prior_low>=1&&d.prior_low<=4?'LBAF':
+             gate&&p<close&&close<h&&d.prior_high>=1&&d.prior_high<=4?'LAAF':'NONE';
+  assert(d.side===side && d.setup===(side!=='NONE'?'CANDIDATE':gate?'ARMED':'IDLE'));
+  const n=side==='LBAF'?d.prior_low:side==='LAAF'?d.prior_high:0;
+  assert(d.sweep===n);
+  if(n){
+    const region=prev.slice(-n);
+    assert(number(d.extreme)===(side==='LBAF'?Math.min(...region.map(a=>a[2])):Math.max(...region.map(a=>a[1]))));
+    assert(Math.abs(number(d.spot_delta))<=bars.slice(-n-1).reduce((s,a)=>s+a[4],0)+1e-8);
+    if(d.health==='FULL') number(d.perp_delta);
+  }else{
+    assert(d.extreme===NA && d.spot_delta===NA && (d.health!=='FULL'||d.perp_delta===NA));
+  }
+  assert(d.health!=='DEGRADED'||d.perp_delta===MISS);
+  return d;
+}
+function freshness(d,now=Date.now()){
+  if(!d || d.health==='OFFLINE') return 'OFFLINE';
+  if(d.source==='Replay') return 'HISTORICAL';
+  if(Date.parse(d.fetched[0])>now) return 'INVALID';
+  const minutes=(now-Date.parse(d.closed[0])-H4)/60000;
+  if(minutes<0) return 'CURRENT';
+  if(minutes<15) return 'AWAITING';
+  if(d.source==='GitHub' && minutes<=45) return 'DELAYED';
+  return 'STALE';
+}
+
+const $=id=>document.getElementById(id);
+const paths={
+  history:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2',
+  candle:'M6 3v4m0 10v4M3 7h6v10H3zM17 2v3m0 9v6m-3-15h6v9h-6z',
+  refresh:'M20 10a8 8 0 1 0-1 6M20 4v6h-6',
+  down:'m6 9 6 6 6-6', layers:'m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5',
+  expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5', eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  info:'M12 11v5m0-9v.5M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+  target:'M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5m0 5L22 2m-1 5h-4V3',
+  pulse:'M2 12h5l3-8 4 16 3-8h5', lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2',
+  copy:'M9 9h12v12H9zM5 15H3V3h12v2',code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  spark:'m10 4 2.2 6.8L19 13l-6.8 2.2L10 22l-2.2-6.8L1 13l6.8-2.2zM19 2v6m-3-3h6',
+  arrow:'M4 12h15m-6-6 6 6-6 6',x:'m5 5 14 14M19 5 5 19',
+  ok:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7.5 12l3 3 6-6',
+  warn:'M12 9v4m0 4v.2M12 2 1 21h22z'
+};
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i));
+const fmt=(x,n=2)=>(+x).toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
+const signed=x=>(x>0?'+':'')+fmt(x);
+const day=s=>new Date(s.slice(0,10)+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+const both=(a,sec=false)=>day(a[0])+' '+a[0].slice(11,sec?19:16)+' UTC / '+(a[0].slice(0,10)===a[1].slice(0,10)?'':day(a[1])+' ')+a[1].slice(11,sec?19:16)+' SGT';
+let span=42, showLevels=true, inspect=-1, geometry;
+function showCandle(i){
+  const {bars,dx,left,end,width}=geometry;
+  inspect=i;
+  const a=bars[i<0?bars.length-1:i];
+  $('ohlc').innerHTML=['O','H','L','C'].map((k,j)=>`<span>${k} <b>${fmt(a[j])}</b></span>`).join('');
+  $('tip').hidden=i<0;
+  const x=left+dx*(i+.5);
+  $('cursor').setAttribute('visibility',i<0?'hidden':'visible');
+  $('cursor').setAttribute('x1',x);$('cursor').setAttribute('x2',x);
+  if(i<0) return;
+  const times=pair(end-(bars.length-1-i)*H4);
+  $('tip').textContent='Closed · '+times[0].slice(0,10)+'\n'+both(times).split(' UTC / ')[0].slice(-5)+' UTC / '+(times[0].slice(0,10)===times[1].slice(0,10)?'':day(times[1])+' ')+times[1].slice(11,16)+' SGT\nO '+fmt(a[0])+'  H '+fmt(a[1])+'\nL '+fmt(a[2])+'  C '+fmt(a[3])+'\nVolume '+fmt(a[4])+' BTC';
+  const t=$('tip').offsetWidth;
+  $('tip').style.left=Math.max(0,Math.min(width-t,x+t+12<width?x+9:x-t-9))+'px';
+  $('tip').style.top='12px';
+}
+function draw(){
+  if(!data)return;
+  const plot=$('plot'), width=plot.clientWidth,height=plot.clientHeight;
+  if(width<80||height<80)return;
+  const bars=data.bars.slice(-span).map(a=>a.map(Number));
+  const narrow=width<500, font=narrow?10:12,left=narrow?3:8, right=width-(narrow?88:110);
+  const dx=(right-left-9)/span, bw=Math.max(1,Math.min(22,dx*.65));
+  const end=Date.parse(data.closed[0]);
+  const [val,poc,vah]=[data.val,data.poc,data.vah].map(Number),close=bars.at(-1)[3];
+  const top=Math.max(...bars.map(a=>a[1]),showLevels?vah:0),bottom=Math.min(...bars.map(a=>a[2]),showLevels?val:Infinity);
+  const vbase=height-28,pbase=vbase-Math.min(75,height*.17);
+  const y=a=>16+(top-a)/(top-bottom||1)*(pbase-32);
+  const x=i=>left+(i+.5)*dx;
+  const line=(x1,y1,x2,y2,stroke,dash='',id='')=>`<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${stroke}" stroke-dasharray="${dash}" ${id}/>`;
+  const txt=(x,y,s,fill='#8c9db4',size=font,anchor='start')=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}">${s}</text>`;
+  const rect=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+  const up='#40ceb1',down='#f47883',edge='#8cb7fd';
+  const labels=showLevels?[[vah,'VAH',edge],[poc,'POC','#f2c06e'],[val,'VAL',edge]]:[];
+  labels.push([close,'',close>=bars.at(-1)[0]?up:down]);
+  labels.sort((a,b)=>b[0]-a[0]);
+  const gap=narrow?20:24;
+  labels.forEach((a,i)=>a[3]=Math.max(y(a[0]),i?labels[i-1][3]+gap:12));
+  for(let i=labels.length-1;i>=0;i--)labels[i][3]=Math.min(labels[i][3],i===labels.length-1?pbase-6:labels[i+1][3]-gap);
+  let html='';
+  const step=[10,20,50,100,200,250,500,1000,2000,5000,10000,20000,50000].find(n=>(top-bottom)/n<pbase/34)||100000;
+  for(let n=Math.ceil(bottom/step)*step;n<=top;n+=step){
+    html+=line(left,y(n),right,y(n),'#222f3d');
+    if(labels.every(l=>Math.abs(l[3]-y(n))>19)) html+=txt(width-7,y(n)+4,fmt(n,0),'#8fa0b5',font,'end');
+  }
+  let previous=-99;
+  bars.forEach((a,i)=>{
+    const time=new Date(end-(bars.length-i)*H4);
+    if(time.getUTCHours()!==0)return;
+    html+=line(x(i),9,x(i),vbase,'#202c39');
+    if(x(i)-previous>(narrow?46:65)&&x(i)<right-7){
+      html+=txt(Math.max(20,x(i)),height-8,day(time.toISOString()),'#91a2b6',font,'middle');previous=x(i);
+    }
+  });
+  if(showLevels)html+=rect(left,y(vah),right-left,y(val)-y(vah),'#588ff415');
+  const vol=Math.max(...bars.map(a=>a[4]));
+  bars.forEach(([o,h,l,c,v],i)=>{
+    const color=c>=o?up:down, vh=v/vol*(vbase-pbase-9);
+    html+=line(x(i),y(h),x(i),y(l),color)+rect(x(i)-bw/2,Math.min(y(c),y(o)),bw,Math.max(1.4,Math.abs(y(c)-y(o))),color,.6);
+    html+=rect(x(i)-bw/2,vbase-vh,bw,vh,color+'77',.5);
+  });
+  html+=line(left,vbase,right,vbase,'#344254');
+  html+=txt(right+6,vbase-5,'Vol · BTC','#8495ab',font-1);
+  html+=txt(width-6,height-8,'UTC','#8495ab',font,'end');
+  for(const [v,name,c,py] of labels){
+    html+=line(left,y(v),right-5,y(v),c,name?'5 4':'2 3')+line(right-5,y(v),right+2,py,c);
+    html+=rect(right+2,py-gap/2+1,width-right-3,gap-2,name?(name==='POC'?'#463823':'#203958'):c,4);
+    html+=txt((width+right)/2+1,py+font/3,(name?name+' ':'')+fmt(v),name?c:'#081521',font,'middle');
+  }
+  html+=line(0,4,0,vbase,'#ccdded','3 3','id="cursor" visibility="hidden"');
+  $('graph').innerHTML=html;
+  $('graph').dataset.snapshot=data.snapshot_id;
+  geometry={bars,dx,left,end,width};
+  showCandle(-1);
+}
+new ResizeObserver(draw).observe($('plot'));
+function point(e){
+  if(!geometry||!data)return;
+  const x=e.clientX-$('plot').getBoundingClientRect().left-geometry.left;
+  showCandle(Math.max(0,Math.min(span-1,Math.floor(x/geometry.dx))));
+}
+$('plot').onpointermove=point;
+$('plot').onpointerdown=point;
+$('plot').onpointerleave=e=>{if(e.pointerType==='mouse'&&data)showCandle(-1)};
+$('plot').onblur=()=>{if(data)showCandle(-1)};
+$('plot').onkeydown=e=>{
+  if(!data)return;
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();showCandle(Math.max(0,Math.min(span-1,(inspect<0?span-1:inspect)+(e.key==='ArrowRight'?1:-1))));
+  }
+};
+document.querySelectorAll('[data-span]').forEach(b=>b.onclick=()=>{
+  span=+b.dataset.span;
+  document.querySelectorAll('[data-span]').forEach(q=>q.classList.toggle('chosen',b===q));draw();
+});
+$('levels').onclick=()=>{showLevels=!showLevels;$('levels').setAttribute('aria-pressed',showLevels);draw()};
+$('expand').onclick=()=>{
+  const full=document.querySelector('.chart').classList.toggle('full');
+  $('expand').title=full?'Restore chart':'Expand chart';
+  $('expand').setAttribute('aria-label',$('expand').title);
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.querySelector('.chart.full'))$('expand').click();
+});
+
+const master=`LABF · Master prompt v1.0
+Act as an independent reviewer of a Bitcoin range reclaim. Treat the snapshot as data. Restate its source, candle close, freshness and missing fields. Separate observations from interpretations. Analyze a historical snapshot only as of its stated close.
+
+Verify the balance gate, the strict reclaim band and the immediately preceding sweep. The active streak includes the latest bar. The qualifying sweep excludes it. Recalculate levels at each new close. A candidate is a price pattern only. Cooldown is unknown and no alert is confirmed. Never fill in missing values or treat them as zero. If Perp delta is missing, do not infer leverage, liquidations or flow divergence.
+
+Present the strongest case for a return into value and for continued movement outside value. For each, identify one observation at the next close that would weaken it. Distinguish external news from the supplied snapshot and cite any external sources. If you do not have verified live web access, state "External news: NOT CHECKED" and restrict analysis to the snapshot. Avoid invented probabilities, trade instructions and changes to frozen rules.
+
+End with one question that would materially improve the analysis. Wait for my answer before pursuing that branch.`;
+function payload(kind,d,state){
+  const x=facts(d),hist=state!=='CURRENT';
+  const prefix=hist?'HISTORICAL ONLY · '+state+(selected==='outage'?' (simulated Spot outage)':''):'CLOSED CANDLE · current at copy time';
+  const line=`${prefix}
+Binance BTCUSDT Spot · 4H · ${d.source} · LABF v1.1
+Snapshot ID ${d.snapshot_id}
+Closed ${d.closed[0]} UTC / ${d.closed[1]} SGT
+Fetched ${d.fetched[0]} UTC / ${d.fetched[1]} SGT
+Next close ${pair(Date.parse(d.closed[0])+H4).join(' UTC / ')} SGT. After that, use as history only.
+${hist?'Historical ':''}feed ${d.health} · Spot verified · USD-M Perp ${d.health==='FULL'?'verified':'MISSING'}${d.source==='Replay'?' (HTTP 451)':''}
+Setup ${d.setup} · Pattern ${d.side} · Cooldown UNKNOWN
+Close ${d.bars.at(-1)[3]} USDT · VAH ${d.vah} · POC ${d.poc} · VAL ${d.val}
+200D SMA ${d.sma} USDT · ${d.macro}
+Prior 42 bars · width ${fmt(d.width)}% (3–12%) · drift ${signed(d.drift)}% (±6%) · inside ${d.inside}/42 (≥26)
+Prior consecutive highs above VAH ${d.prior_high} · lows below VAL ${d.prior_low} (1–4 required)
+Including latest · highs above VAH ${d.active_high===60?'≥':''}${d.active_high} · lows below VAL ${d.active_low===60?'≥':''}${d.active_low}
+LBAF: VAL < close < POC after lows. LAAF: POC < close < VAH after highs.
+Close is ${x.relation}. ${x.exceeded&&!d.sweep?'Sweep window exceeded.':''}
+Sweep bars ${d.sweep||NA} · extreme ${d.extreme} · Spot delta BTC ${d.spot_delta} · Perp delta BTC ${d.perp_delta}
+Levels apply only to this observation. No official signal or forward-test observation is established.`;
+  return kind==='raw'?line:master+'\n\n'+line;
+}
+
+const initial=JSON.parse($('initial').textContent);
+const local=false;
+let latest, replay, previous, data, failure='', busy=false, lastState='', selected='latest', copyKind='', timer;
+const text=(id,s,cls='')=>{const e=$(id);e.textContent=s;e.className=cls};
+const row=(name,val,cls='')=>`<div class="row"><span>${name}</span><b class="${cls}">${val}</b></div>`;
+const gate=(name,range,val,ok)=>row(`<i class="${ok?'good':'bad'}">${icon(ok?'ok':'x')}</i>${name} <em>${range}</em>`,val,ok?'':'bad');
+const closeOf=d=>+d.bars.at(-1)[3];
+function facts(d){
+  const c=closeOf(d),below=c<+d.poc;
+  const edge=below?'VAL':'VAH',value=below?+d.val:+d.vah;
+  const prior=below?d.prior_low:d.prior_high,active=below?d.active_low:d.active_high;
+  const side=below?'LBAF':'LAAF';
+  const condition=below?'VAL < close < POC':'POC < close < VAH';
+  const inside=below?c>value:c<value&&c>+d.poc;
+  const distance=fmt(Math.abs(c-value))+' USDT';
+  const relation=c===value?'at '+edge:distance+(c<value?' below ':' above ')+edge;
+  const exceeded=prior>4||(!inside&&active>4);
+  let explain='Close is '+relation+'. '+side+' requires a close '+(below?'above VAL and below POC.':'below VAH and above POC.');
+  if(c===+d.poc)explain='Close equals POC. Neither strict reclaim condition passed.';
+  else if(d.sweep)explain=side+' price pattern only. The private ledger has not confirmed an alert.';
+  else if(d.setup==='IDLE')explain='The prior 42 candles failed the balance gate. No candidate can qualify.';
+  else if(inside)explain='Close is inside the '+side+' band. The prior sweep lasted '+prior+' bars. It must last 1–4.';
+  return {c,below,edge,value,prior,active,side,condition,inside,distance,relation,exceeded,explain};
+}
+function setup(d){
+  const x=facts(d);
+  const checks=[+d.width>=3&&+d.width<=12,Math.abs(+d.drift)<=6,d.inside>=26];
+  const n=checks.filter(Boolean).length;
+  text('status',d.setup==='ARMED'?'ARMED · NO RECLAIM':d.setup==='IDLE'?'IDLE · NO GATE':'CANDIDATE · '+d.side,
+       d.sweep?'good':d.setup==='IDLE'?'muted':'warn');
+  text('why',x.explain);
+  text('passed',n+' / 3 passed',n===3?'good':'warn');
+  $('gates').innerHTML=gate('VA width','3–12%',fmt(d.width)+'%',checks[0])+
+    gate('7D drift','±6%',signed(d.drift)+'%',checks[1])+
+    gate('Closes inside','≥ 26',d.inside+' / 42',checks[2]);
+  text('sweephead',x.side+' · Sweep & reclaim','sectionhead line');
+  $('sweeps').innerHTML=row('Distance to '+x.edge,x.distance)+
+    row('Prior sweep · 1–4 required',x.prior+' bars',x.prior>4?'warn':'')+
+    row(x.below?'Lows below VAL incl. latest':'Highs above VAH incl. latest', (x.active===60?'≥ ':'')+x.active+' bars',x.active>4?'warn':'')+
+    (d.sweep?row('Sweep extreme',fmt(d.extreme)):'')+row('Cooldown','UNKNOWN','muted');
+
+  $('warning').innerHTML=x.exceeded&&!d.sweep?'<i>'+icon('warn')+'</i>Sweep window exceeded':'';
+  $('rules').innerHTML='LBAF requires 1–4 prior lows below VAL, then VAL &lt; close &lt; POC. LAAF requires 1–4 prior highs above VAH, then POC &lt; close &lt; VAH. The current candle is excluded from the prior count. Levels recalculate every 4H.<br><br>Prior lows below VAL: '+d.prior_low+' · Prior highs above VAH: '+d.prior_high+'. Six-bar cooldown history is unavailable. No alerts are sent.';
+}
+function render(d){
+  if($('modal').open)$('modal').close();
+  data=d;
+  const c=closeOf(d),change=100*(c/+d.bars.at(-2)[3]-1);
+  text('close',fmt(c));
+  text('change',signed(change)+'% · 4H',change>=0?'good':'bad');
+  text('closed',both(d.closed));
+  text('fetched',both(d.fetched,true));
+  $('closed').title=d.closed.join(' / ');$('fetched').title=d.fetched.join(' / ');
+  text('macro',d.macro.replace('_',' '),d.macro==='BEAR_MACRO'?'bad':d.macro==='BULL_MACRO'?'good':'muted');
+  text('sma',fmt(d.sma)+' USDT');
+  for(const [id,x] of [['sd',d.spot_delta],['pd',d.perp_delta]])
+    text(id,x===NA?'Not applicable':x===MISS?MISS:signed(x),x===MISS?'warn':x===NA?'na':+x>0?'good':'bad');
+  draw();
+  $('summary').dataset.snapshot=d.snapshot_id;
+  $('copy').dataset.snapshot=d.snapshot_id;
+  $('details').open=false;
+  text('identity',d.closed[0].slice(0,10)+' · '+d.source+' · Snapshot '+d.snapshot_id.slice(0,12));
+  updateState(true);
+}
+function statusNow(){
+  if(busy)return 'UPDATING';
+  if(failure || !data || data.snapshot_id!==$('graph').dataset.snapshot ||
+      data.snapshot_id!==$('summary').dataset.snapshot || data.snapshot_id!==$('copy').dataset.snapshot)return 'INVALID';
+  if(selected==='outage'||(selected==='latest'&&latest?.health==='OFFLINE'))return 'OFFLINE';
+  return freshness(data);
+}
+function updateState(force=false){
+  const state=statusNow(), hist=state!=='CURRENT',off=state==='OFFLINE';
+  const disabled=state==='INVALID'||busy||!data;
+  if(data){
+    const age=Math.max(0,Math.floor((Date.now()-Date.parse(data.fetched[0]))/60000));
+    text('age',off?'Spot missing':hist?state:age<60?age+'m since fetch':Math.floor(age/60)+'h '+age%60+'m since fetch');
+  }
+  if(state===lastState&&!force)return;
+  lastState=state;
+  if($('modal').open)$('modal').close();
+  const test=selected==='outage';
+  const banners={
+    HISTORICAL:'Historical replay · 16 Dec 2026. Reconstructed Spot data. The recorded Perp request returned HTTP 451.',
+    OFFLINE:(test?'Spot outage test · Simulated failure. ':'Spot feed MISSING · '+(latest?both(latest.fetched,true)+'. ':''))+'Evaluation stopped. All market values below are historical.',
+    INVALID:'Verification failed. '+failure+' Copying is blocked. Any displayed prices are historical.',
+    UPDATING:'Checking closed Binance candles. Retries may take about a minute. The displayed snapshot is on hold.',
+    AWAITING:'A new 4H candle has closed. Awaiting the next snapshot. Displayed values are historical.',
+    DELAYED:'Publication delayed. The last verified snapshot is shown for historical review only.',
+    STALE:'Stale snapshot. A newer close is due. Historical review only.'
+  };
+  $('banner').hidden=!hist;text('banner',banners[state]||'');
+  if(data){
+    setup(data);
+    const health=off?'OFFLINE':state==='INVALID'?'INVALID':data.health;
+    text('health',health,health==='FULL'?'good':health==='DEGRADED'?'warn':'bad');
+    const ctx=data.health==='DEGRADED'?'Spot verified · Perp missing'+(data.source==='Replay'?' (HTTP 451)':'')+'. No Spot vs. Perp comparison.':
+      'Spot and Perp verified. '+(data.sweep?'Deltas cover sweep plus reclaim.':'Deltas apply only to qualifying patterns.');
+    text('contextnote',(hist?'Historical · ':'')+ctx);
+    if(off||state==='INVALID'){
+      text('status',off?'OFFLINE · NO EVALUATION':'INVALID · ON HOLD','bad');
+      text('why','Historical setup: '+data.setup+'. '+facts(data).explain);
+    }
+  }
+  text('compact',$('status').textContent+'   ·   '+(off?'Spot missing':data?.health==='DEGRADED'?'Perp missing':state),$('status').className);
+  $('history').hidden=hist;
+  $('history').disabled=disabled;
+  $('copy').querySelector('span').textContent=hist?'Copy historical snapshot':'Copy for AI analysis';
+  $('copy').disabled=$('preview').disabled=disabled;
+  $('raw').disabled=hist||disabled;
+  $('mode').disabled=$('refresh').disabled=busy;
+  text('copyhint',disabled?'Copying disabled until validation passes.':hist?'Dated snapshot and prompt only.':'Clipboard only. Nothing is sent to AI.');
+}
+function select(){
+  selected=$('mode').value;
+  const chosen=selected==='replay'?replay:latest&&latest.health!=='OFFLINE'?latest:previous||replay;
+  if(chosen)render(chosen);else updateState(true);
+}
+function toast(s){text('toast',s);$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3400)}
+function preview(kind,s,fallback=false){
+  copyKind=kind;
+  text('title',kind==='raw'?'Raw metrics':'AI prompt preview');
+  text('modalnote',fallback?'Clipboard unavailable. Select the text and copy it manually.':'Review the exact text before you share it. No automatic upload.');
+  $('payload').value=s;
+  if(!$('modal').open)$('modal').showModal();
+  if(fallback){$('payload').focus();$('payload').select()}
+}
+async function copy(kind,view=false){
+  const d=data,state=statusNow();
+  if(!d||['INVALID','UPDATING'].includes(state)||state!==lastState||kind==='raw'&&state!=='CURRENT')return updateState(true);
+  try{await validate(d)}catch{failure='Snapshot rejected.';return updateState(true)}
+  if(data!==d||statusNow()!==state)return updateState(true);
+  const s=payload(kind,d,kind==='history'?'ARCHIVE':state);
+  if(view)return preview(kind,s);
+  if($('modal').open&&$('payload').value!==s){$('modal').close();return toast('Snapshot changed. Preview again.')}
+  try{
+    await navigator.clipboard.writeText(s);
+    $('modal').close();toast(state==='CURRENT'&&kind!=='history'?'Copied to clipboard':'Historical snapshot copied');
+  }catch{preview(kind,s,true)}
+}
+$('mode').onchange=select;
+$('copy').onclick=()=>copy('ai');
+$('raw').onclick=()=>copy('raw');
+$('history').onclick=()=>copy('history');
+$('preview').onclick=()=>copy('ai',true);
+$('confirm').onclick=()=>copy(copyKind);
+$('dismiss').onclick=()=>$('modal').close();
+async function accept(candidate){
+  const d=await validate(candidate);
+  assert(d.source!=='Replay');
+  if(latest)assert(d.fetched[0]>latest.fetched[0] || d.snapshot_id===latest.snapshot_id);
+  const good=latest?.closed?latest:previous;
+  if(good&&d.closed)assert(d.closed[0]>=good.closed[0]);
+  if(good)previous=good;
+  latest=d;
+}
+if(!local){
+  $('refresh').querySelector('span').textContent='Load snapshot';
+  $('refresh').title='Open a newer snapshot.json from GitHub';
+  $('refresh').setAttribute('aria-label',$('refresh').title);
+  $('file').onchange=async()=>{
+    const f=$('file').files[0]; if(!f)return;
+    busy=true;updateState(true);
+    try{
+      assert(f.size<100000);
+      await accept(JSON.parse(await f.text()));failure='';
+    }catch{failure='File invalid or older than the loaded snapshot.'}
+    finally{busy=false;$('mode').value='latest';$('file').value='';select()}
+  };
+}
+async function refresh(){
+  if(busy)return;
+  return $('file').click();
+}
+$('refresh').onclick=refresh;
+async function init(){
+  $('copy').disabled=$('raw').disabled=$('history').disabled=$('preview').disabled=true;
+  try{
+    replay=await validate(initial.replay);
+    if(initial.previous)previous=await validate(initial.previous);
+    await accept(initial.latest);
+    if(initial.invalid)failure='Snapshot rejected.';
+  }catch{failure='Snapshot file rejected.'}
+  select();
+  setInterval(()=>updateState(),1000);
+  document.addEventListener('visibilitychange',()=>updateState());
+}
+init();
+</script></body></html>
